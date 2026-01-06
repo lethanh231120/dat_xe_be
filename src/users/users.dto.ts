@@ -9,22 +9,54 @@ import {
 
 export class CreateUserDto {
   @IsPhoneNumber('VN', { message: 'Số điện thoại không hợp lệ' })
-  phone;
+  phone: string;
 
   @IsString()
-  password;
+  password: string;
 
   @IsOptional()
   @IsString()
-  avatar;
+  avatar: string;
 
   @IsString()
-  name;
+  name: string;
 
   @IsInt()
-  rule;
+  rule: number;
 
   @IsOptional()
   @IsBoolean()
-  isActive;
+  isActive: boolean;
+}
+
+export class UpdateUserDto {
+  @IsOptional()
+  @IsPhoneNumber('VN', { message: 'Số điện thoại không hợp lệ' })
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
+
+  @IsOptional()
+  @IsString()
+  avatar?: string;
+
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsInt()
+  rule?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class SearchUserDto {
+  @IsOptional()
+  @IsString()
+  q?: string;
 }

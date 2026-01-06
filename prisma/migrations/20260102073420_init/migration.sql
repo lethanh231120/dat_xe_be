@@ -2,6 +2,9 @@
 CREATE TABLE "Provinces" (
     "code" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
+    "divisionType" TEXT,
+    "codename" TEXT,
+    "phoneCode" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -9,14 +12,16 @@ CREATE TABLE "Provinces" (
 );
 
 -- CreateTable
-CREATE TABLE "Communes" (
+CREATE TABLE "Wards" (
     "code" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
+    "divisionType" TEXT,
+    "codename" TEXT,
     "provinceId" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "Communes_pkey" PRIMARY KEY ("code")
+    CONSTRAINT "Wards_pkey" PRIMARY KEY ("code")
 );
 
 -- CreateTable
@@ -27,8 +32,9 @@ CREATE TABLE "Businesses" (
     "taxCode" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "address" TEXT NOT NULL,
-    "communeId" INTEGER NOT NULL,
+    "wardId" INTEGER NOT NULL,
     "provinceId" INTEGER NOT NULL,
+    "isActive" BOOLEAN NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -36,13 +42,13 @@ CREATE TABLE "Businesses" (
 );
 
 -- CreateTable
-CREATE TABLE "VehicleTyle" (
+CREATE TABLE "VehicleType" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "VehicleTyle_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "VehicleType_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -65,12 +71,24 @@ CREATE TABLE "Users" (
     "password" TEXT NOT NULL,
     "avatar" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "rule" INTEGER NOT NULL,
-    "isActive" BOOLEAN NOT NULL,
+    "rule" INTEGER NOT NULL DEFAULT 0,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "businessId" INTEGER,
 
     CONSTRAINT "Users_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "RefreshToken" (
+    "id" SERIAL NOT NULL,
+    "tokenHash" TEXT NOT NULL,
+    "userId" INTEGER NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "RefreshToken_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -88,15 +106,14 @@ CREATE TABLE "Settings" (
 -- CreateTable
 CREATE TABLE "Vehicles" (
     "id" SERIAL NOT NULL,
-    "ownerId" INTEGER NOT NULL,
     "name" TEXT NOT NULL,
     "plateNumber" TEXT NOT NULL,
     "image" TEXT NOT NULL,
-    "attributes" TEXT NOT NULL,
+    "additionalService" TEXT[],
     "seats" INTEGER NOT NULL,
-    "vehicleTypeId" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "businessesId" INTEGER,
 
     CONSTRAINT "Vehicles_pkey" PRIMARY KEY ("id")
 );
@@ -167,27 +184,43 @@ CREATE TABLE "Messages" (
 CREATE TABLE "Trips" (
     "id" SERIAL NOT NULL,
     "startProvinceId" INTEGER NOT NULL,
+    "startWardId" INTEGER NOT NULL,
+    "endWardId" INTEGER NOT NULL,
     "endProvinceId" INTEGER NOT NULL,
-    "startCommuneId" INTEGER NOT NULL,
-    "endCommuneId" INTEGER NOT NULL,
     "startPoint" TEXT NOT NULL,
     "endPoint" TEXT NOT NULL,
-    "timeStart" TIMESTAMP(3) NOT NULL,
-    "dateStart" TIMESTAMP(3) NOT NULL,
+    "startAt" TIMESTAMP(3) NOT NULL,
+    "endAt" TIMESTAMP(3) NOT NULL,
     "price" TEXT NOT NULL,
     "surchargePrice" TEXT NOT NULL,
     "status" INTEGER NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
     "routeType" INTEGER NOT NULL,
     "frequencyType" INTEGER NOT NULL,
     "seatBooked" INTEGER NOT NULL,
     "distance" DOUBLE PRECISION NOT NULL,
-    "driverId" INTEGER NOT NULL,
     "businessId" INTEGER NOT NULL,
-    "vehicleId" INTEGER NOT NULL,
+    "vehicleId" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Trips_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "_VehicleTypeToVehicles" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+
+    CONSTRAINT "_VehicleTypeToVehicles_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
+CREATE TABLE "_TripsToUsers" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+
+    CONSTRAINT "_TripsToUsers_AB_pkey" PRIMARY KEY ("A","B")
 );
 
 -- CreateIndex
@@ -208,29 +241,38 @@ CREATE INDEX "Messages_conversationId_sentAt_idx" ON "Messages"("conversationId"
 -- CreateIndex
 CREATE INDEX "Messages_sentAt_idx" ON "Messages"("sentAt");
 
--- AddForeignKey
-ALTER TABLE "Communes" ADD CONSTRAINT "Communes_provinceId_fkey" FOREIGN KEY ("provinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+-- CreateIndex
+CREATE INDEX "_VehicleTypeToVehicles_B_index" ON "_VehicleTypeToVehicles"("B");
+
+-- CreateIndex
+CREATE INDEX "_TripsToUsers_B_index" ON "_TripsToUsers"("B");
 
 -- AddForeignKey
-ALTER TABLE "Businesses" ADD CONSTRAINT "Businesses_communeId_fkey" FOREIGN KEY ("communeId") REFERENCES "Communes"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Wards" ADD CONSTRAINT "Wards_provinceId_fkey" FOREIGN KEY ("provinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Businesses" ADD CONSTRAINT "Businesses_wardId_fkey" FOREIGN KEY ("wardId") REFERENCES "Wards"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Businesses" ADD CONSTRAINT "Businesses_provinceId_fkey" FOREIGN KEY ("provinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Reviews" ADD CONSTRAINT "Reviews_tripId_fkey" FOREIGN KEY ("tripId") REFERENCES "Trips"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Reviews" ADD CONSTRAINT "Reviews_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Reviews" ADD CONSTRAINT "Reviews_tripId_fkey" FOREIGN KEY ("tripId") REFERENCES "Trips"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Users" ADD CONSTRAINT "Users_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "Businesses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RefreshToken" ADD CONSTRAINT "RefreshToken_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Settings" ADD CONSTRAINT "Settings_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Vehicles" ADD CONSTRAINT "Vehicles_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "Vehicles" ADD CONSTRAINT "Vehicles_vehicleTypeId_fkey" FOREIGN KEY ("vehicleTypeId") REFERENCES "VehicleTyle"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Vehicles" ADD CONSTRAINT "Vehicles_businessesId_fkey" FOREIGN KEY ("businessesId") REFERENCES "Businesses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TripPassengers" ADD CONSTRAINT "TripPassengers_tripId_fkey" FOREIGN KEY ("tripId") REFERENCES "Trips"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -242,37 +284,46 @@ ALTER TABLE "TripPassengers" ADD CONSTRAINT "TripPassengers_userId_fkey" FOREIGN
 ALTER TABLE "Notifications" ADD CONSTRAINT "Notifications_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Conversations" ADD CONSTRAINT "Conversations_lastMsgId_fkey" FOREIGN KEY ("lastMsgId") REFERENCES "Messages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Conversations" ADD CONSTRAINT "Conversations_userId1_fkey" FOREIGN KEY ("userId1") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Conversations" ADD CONSTRAINT "Conversations_userId2_fkey" FOREIGN KEY ("userId2") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Conversations" ADD CONSTRAINT "Conversations_lastMsgId_fkey" FOREIGN KEY ("lastMsgId") REFERENCES "Messages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Messages" ADD CONSTRAINT "Messages_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Messages" ADD CONSTRAINT "Messages_sendedId_fkey" FOREIGN KEY ("sendedId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Messages" ADD CONSTRAINT "Messages_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Trips" ADD CONSTRAINT "Trips_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "Businesses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_startProvinceId_fkey" FOREIGN KEY ("startProvinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Trips" ADD CONSTRAINT "Trips_vehicleId_fkey" FOREIGN KEY ("vehicleId") REFERENCES "Vehicles"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Trips" ADD CONSTRAINT "Trips_endWardId_fkey" FOREIGN KEY ("endWardId") REFERENCES "Wards"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Trips" ADD CONSTRAINT "Trips_endProvinceId_fkey" FOREIGN KEY ("endProvinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_startCommuneId_fkey" FOREIGN KEY ("startCommuneId") REFERENCES "Communes"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Trips" ADD CONSTRAINT "Trips_startWardId_fkey" FOREIGN KEY ("startWardId") REFERENCES "Wards"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_endCommuneId_fkey" FOREIGN KEY ("endCommuneId") REFERENCES "Communes"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Trips" ADD CONSTRAINT "Trips_startProvinceId_fkey" FOREIGN KEY ("startProvinceId") REFERENCES "Provinces"("code") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_driverId_fkey" FOREIGN KEY ("driverId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "_VehicleTypeToVehicles" ADD CONSTRAINT "_VehicleTypeToVehicles_A_fkey" FOREIGN KEY ("A") REFERENCES "VehicleType"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "Businesses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "_VehicleTypeToVehicles" ADD CONSTRAINT "_VehicleTypeToVehicles_B_fkey" FOREIGN KEY ("B") REFERENCES "Vehicles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trips" ADD CONSTRAINT "Trips_vehicleId_fkey" FOREIGN KEY ("vehicleId") REFERENCES "Vehicles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "_TripsToUsers" ADD CONSTRAINT "_TripsToUsers_A_fkey" FOREIGN KEY ("A") REFERENCES "Trips"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_TripsToUsers" ADD CONSTRAINT "_TripsToUsers_B_fkey" FOREIGN KEY ("B") REFERENCES "Users"("id") ON DELETE CASCADE ON UPDATE CASCADE;

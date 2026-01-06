@@ -11,6 +11,10 @@ import { WardModule } from './wards/ward.module';
 import { TripModule } from './trips/trip.module';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { BusinessesModule } from './businesses/business.module';
+import { VehicleModule } from './vehicles/vehicle.module';
+import { VehicleTypeModule } from './vehicle-types/vehicle-type.module';
+import { TripPassengersModule } from './trip-passengers/trip-passengers.module';
 
 @Module({
   imports: [
@@ -32,6 +36,10 @@ import { ThrottlerModule } from '@nestjs/throttler';
     ProvinceModule,
     WardModule,
     TripModule,
+    BusinessesModule,
+    VehicleModule,
+    VehicleTypeModule,
+    TripPassengersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

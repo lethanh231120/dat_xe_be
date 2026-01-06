@@ -16,11 +16,11 @@ export class AuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
     const authHeader = request.headers.authorization;
-    console.log({ request, authHeader });
+    // console.log({ request, authHeader });
 
     if (!authHeader) throw new UnauthorizedException('Token không hợp lệ');
     const token = authHeader.split(' ')[1];
-    console.log({ token });
+    // console.log({ token });
     if (!token) throw new UnauthorizedException('Token không hợp lệ 2');
 
     try {

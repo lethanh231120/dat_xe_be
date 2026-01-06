@@ -1,8 +1,10 @@
+import { UserRule } from 'src/common/enums/user-rule.enum';
+
 export function getUserRoles(user: { rule: number }) {
   return {
-    isNormal: user.rule === 0,
-    isDrive: user.rule === 1,
-    isBusinessOwner: user.rule === 2,
-    isAdmin: user.rule === 3,
+    isNormal: user.rule === UserRule.USER,
+    isDrive: user.rule === UserRule.DRIVE,
+    isBusinessOwner: user.rule === UserRule.BUSINESS_OWER,
+    isAdmin: user.rule === UserRule.ADMIN,
   };
 }

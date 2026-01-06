@@ -10,6 +10,7 @@ import { PrismaService } from 'prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { UserRule } from 'src/common/enums/user-rule.enum';
 @Injectable()
 export class AuthService {
   constructor(
@@ -37,8 +38,8 @@ export class AuthService {
         phone: dto.phone,
         avatar: '',
         name: '',
-        rule: 1,
-        isActive: false,
+        rule: dto?.rule || UserRule.USER,
+        isActive: dto?.isActive || true,
         password: hash,
       },
     });
@@ -52,6 +53,9 @@ export class AuthService {
     const user = await this.prisma.users.findUnique({
       where: { phone: dto.phone },
     });
+
+    console.log({ user });
+    this.logger.log({ user });
 
     if (!user) {
       throw new HttpException(
@@ -117,7 +121,7 @@ export class AuthService {
       },
     });
 
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, payload };
   }
 
   async refresh(dto: RefreshDto) {

@@ -1,5 +1,5 @@
-import { CreateUserDto } from './users.dto';
-import { Injectable } from '@nestjs/common';
+import { CreateUserDto, UpdateUserDto } from './users.dto';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -17,7 +17,6 @@ export class UserService {
     }
 
     const hash = await bcrypt.hash(dto.password, 10);
-    console.log({ hash, dto });
     const user = await this.prisma.users.create({
       data: {
         phone: dto.phone,
@@ -32,5 +31,40 @@ export class UserService {
     delete (user as any).password;
 
     return user;
+  }
+
+  async updateInfo(userId: number, data: UpdateUserDto) {
+    if (!userId) {
+      throw new BadRequestException('Thông tin nđầu vào không đúng');
+    }
+
+    return this.prisma.users.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        phone: true,
+        avatar: true,
+        rule: true,
+        name: true,
+      },
+    });
+  }
+
+  async searchUser(q?: string) {
+    if (!q) return [];
+
+    return this.prisma.users.findMany({
+      where: {
+        OR: [{ phone: { contains: q } }, { name: { contains: q } }],
+      },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        avatar: true,
+      },
+      take: 20,
+    });
   }
 }

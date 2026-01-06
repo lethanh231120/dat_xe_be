@@ -34,32 +34,33 @@ model Wards {
   province         Provinces    @relation(fields: [provinceId], references: [code])
   endWardAsTrips   Trips[]      @relation("endWard")
   startWardAsTrips Trips[]      @relation("startWard")
-  trips            Trips[]
 }
 
 model Businesses {
-  id         Int       @id @default(autoincrement())
+  id         Int        @id @default(autoincrement())
   fullName   String
   phone      String
   taxCode    String
   email      String
   address    String
-  ownerId    Int       @unique
-  owner      Users     @relation(fields: [ownerId], references: [id])
+  users      Users[]
+  vehicles   Vehicles[]
+  trips      Trips[]
   wardId     Int
   provinceId Int
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  ward       Wards     @relation(fields: [wardId], references: [code])
-  province   Provinces @relation(fields: [provinceId], references: [code])
-  trips      Trips[]
+  isActive   Boolean
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  ward       Wards      @relation(fields: [wardId], references: [code])
+  province   Provinces  @relation(fields: [provinceId], references: [code])
 }
 
-model VehicleTyle {
+model VehicleType {
   id        Int        @id @default(autoincrement())
   name      String
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
+  // vehicles  Vehicles[]
   vehicles  Vehicles[]
 }
 
@@ -76,15 +77,19 @@ model Reviews {
 }
 
 model Users {
-  id        Int      @id @default(autoincrement())
-  phone     String   @unique
-  password  String
-  avatar    String
-  name      String
+  id       Int    @id @default(autoincrement())
+  phone    String @unique
+  password String
+  avatar   String
+  name     String
+
   rule      Int      @default(0)
-  isActive  Boolean  @default(false)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  businessId Int?
+  business   Businesses? @relation(fields: [businessId], references: [id])
 
   conversationsAsUser1 Conversations[]  @relation("User1Conversations")
   conversationsAsUser2 Conversations[]  @relation("User2Conversations")
@@ -94,8 +99,6 @@ model Users {
   settings             Settings[]
   tripPassengers       TripPassengers[]
   trips                Trips[]
-  vehicles             Vehicles[]
-  businesses           Businesses?
   users                RefreshToken[]
 }
 
@@ -119,25 +122,28 @@ model Settings {
 }
 
 model Vehicles {
-  id                Int         @id @default(autoincrement())
-  ownerId           Int
+  id                Int           @id @default(autoincrement())
   name              String
   plateNumber       String
   image             String
   additionalService String[]
   seats             Int
-  vehicleTypeId     Int
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  updatedBy         Int
   trips             Trips[]
-  owner             Users       @relation(fields: [ownerId], references: [id])
-  vehicleType       VehicleTyle @relation(fields: [vehicleTypeId], references: [id])
+  vehicleTypes      VehicleType[]
+  businesses        Businesses?   @relation(fields: [businessesId], references: [id])
+  businessesId      Int?
 }
 
 model TripPassengers {
-  id            Int      @id @default(autoincrement())
-  tripId        Int
-  userId        Int
+  id         Int     @id @default(autoincrement())
+  tripId     Int
+  userId     Int
+  seatNumber Int
+  totalPrice Decimal @db.Decimal(10, 2)
+
   status        Int
   paymentStatus Boolean
   paidAt        DateTime
@@ -202,37 +208,36 @@ model Messages {
 }
 
 model Trips {
-  id              Int              @id @default(autoincrement())
+  id              Int        @id @default(autoincrement())
   startProvinceId Int
   startWardId     Int
   endWardId       Int
   endProvinceId   Int
   startPoint      String
   endPoint        String
-  timeStart       DateTime
-  dateStart       DateTime
+  startAt         DateTime
+  endAt           DateTime
   price           String
   surchargePrice  String
   status          Int
-  isActive        Boolean          @default(true)
+  isActive        Boolean    @default(true)
   routeType       Int
   frequencyType   Int
   seatBooked      Int
   distance        Float
-  driverId        Int
   businessId      Int
-  vehicleId       Int
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  reviews         Reviews[]
-  tripPassengers  TripPassengers[]
-  business        Businesses       @relation(fields: [businessId], references: [id])
-  driver          Users            @relation(fields: [driverId], references: [id])
-  endWard         Wards            @relation("endWard", fields: [endWardId], references: [code])
-  endProvince     Provinces        @relation("endProvince", fields: [endProvinceId], references: [code])
-  startWard       Wards            @relation("startWard", fields: [startWardId], references: [code])
-  startProvince   Provinces        @relation("startProvince", fields: [startProvinceId], references: [code])
-  vehicles        Vehicles         @relation(fields: [vehicleId], references: [id])
-  wards           Wards?           @relation(fields: [wardsCode], references: [code])
-  wardsCode       Int?
+  business        Businesses @relation(fields: [businessId], references: [id])
+
+  drivers   Users[]
+  vehicleId Int?
+  vehicle   Vehicles? @relation(fields: [vehicleId], references: [id])
+
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  reviews        Reviews[]
+  tripPassengers TripPassengers[]
+  endWard        Wards            @relation("endWard", fields: [endWardId], references: [code])
+  endProvince    Provinces        @relation("endProvince", fields: [endProvinceId], references: [code])
+  startWard      Wards            @relation("startWard", fields: [startWardId], references: [code])
+  startProvince  Provinces        @relation("startProvince", fields: [startProvinceId], references: [code])
 }

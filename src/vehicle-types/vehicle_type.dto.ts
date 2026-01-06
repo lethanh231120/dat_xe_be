@@ -1,6 +1,6 @@
 import { IsString } from 'class-validator';
 
-export class CreatVehicleTypeDto {
+export class CreateVehicleTypeDto {
   @IsString()
   name: string;
 }
