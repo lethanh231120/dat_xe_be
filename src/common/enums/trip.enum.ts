@@ -17,4 +17,21 @@ export enum StatusTrip {
   NO_ACTIVE = 0, // CHƯA HOẠT ĐỘNG
   ACTIVE = 1, // HOẠT ĐỘNG
   CLOSED = 2, // DỪNG HOẠT ĐỘNG
+  SUCCESS = 3, // HOÀN THÀNH
+}
+
+export enum PaymentMethod {
+  CASH = 0, // TIỀN MẶT
+  WALLET = 1, // VÍ ĐIỆN TỬ
+  BANK = 2, // NGÂN HÀNG
+}
+export enum PaymentStatus {
+  UNPAID = 0, // CHƯA THANH TOÁN
+  PAID = 1, // ĐÃ THANH TOÁN
+}
+
+export enum TicketStatus {
+  CANCELLED = 2, // ĐÃ HỦY
+  SUCCESS = 1, // THÀNH CÔNG
+  PENDING = 3, // CHỜ DUYỆT
 }

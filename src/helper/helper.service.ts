@@ -45,4 +45,40 @@ export class UserBusinessService {
       );
     }
   }
+
+  // validateDriveAndBusiness(user: any) {
+  //   const roles = getUserRoles(user);
+  //   if (!roles?.isBusinessOwner || !roles?.isDrive) {
+  //     throw new UnauthorizedException(
+  //       'Tài khoản không có quyền thực hiện chức năng',
+  //     );
+  //   }
+  // }
+
+  validateUser(user: any) {
+    const roles = getUserRoles(user);
+    if (!roles?.isNormal) {
+      throw new UnauthorizedException(
+        'Tài khoản không có quyền thực hiện chức năng',
+      );
+    }
+  }
+
+  validateNotUser(user: any) {
+    const roles = getUserRoles(user);
+    if (roles?.isNormal) {
+      throw new UnauthorizedException(
+        'Tài khoản không có quyền thực hiện chức năng',
+      );
+    }
+  }
+
+  validateBusiness(user: any) {
+    const roles = getUserRoles(user);
+    if (!roles?.isBusinessOwner) {
+      throw new UnauthorizedException(
+        'Tài khoản không có quyền thực hiện chức năng',
+      );
+    }
+  }
 }

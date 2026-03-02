@@ -71,7 +71,7 @@ export class BusinessesController {
   // lấy danh sách user trong doanh nghiệp
   @Get('/all-user')
   async getAllUser(@Request() req) {
-    this.validateBusiness(req.user);
+    this.helperService.validateBusiness(req.user);
     return this.businessesService.getAllUserInBusiness(req?.user?.sub);
   }
 
@@ -83,14 +83,5 @@ export class BusinessesController {
   ) {
     this.helperService.validateAdmin(req.user);
     return this.businessesService.getAllUserByBusinessId(businessId);
-  }
-
-  private validateBusiness(user: any) {
-    const roles = getUserRoles(user);
-    if (!roles?.isBusinessOwner) {
-      throw new UnauthorizedException(
-        'Tài khoản không có quyền thực hiện chức năng',
-      );
-    }
   }
 }

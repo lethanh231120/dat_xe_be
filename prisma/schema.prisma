@@ -83,6 +83,8 @@ model Users {
   avatar   String
   name     String
 
+  countTripComplete Int @default(0)
+
   rule      Int      @default(0)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -138,20 +140,20 @@ model Vehicles {
 }
 
 model TripPassengers {
-  id         Int     @id @default(autoincrement())
-  tripId     Int
-  userId     Int
-  seatNumber Int
-  totalPrice Decimal @db.Decimal(10, 2)
-
+  id            Int       @id @default(autoincrement())
+  tripId        Int
+  userId        Int
+  seatNumber    Int
+  totalPrice    Decimal   @db.Decimal(10, 2)
   status        Int
-  paymentStatus Boolean
-  paidAt        DateTime
+  comment       String?
+  paymentStatus Int
+  paidAt        DateTime?
   paymentMethod Int
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  trip          Trips    @relation(fields: [tripId], references: [id])
-  user          Users    @relation(fields: [userId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  trip          Trips     @relation(fields: [tripId], references: [id])
+  user          Users     @relation(fields: [userId], references: [id])
 }
 
 model Notifications {

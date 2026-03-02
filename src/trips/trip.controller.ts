@@ -9,7 +9,6 @@ import { TripService } from './trip.service';
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Logger,
   Param,
@@ -18,13 +17,15 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
-import { getUserRoles } from 'src/auth/roles.helper';
-import { AssignVehicleDto } from 'src/businesses/business.dto';
+import { UserBusinessService } from 'src/helper/helper.service';
 
 @Controller('trip')
 @UseGuards(AuthGuard)
 export class TripController {
-  constructor(private readonly tripService: TripService) {}
+  constructor(
+    private readonly tripService: TripService,
+    private helpService: UserBusinessService,
+  ) {}
   private readonly logger = new Logger(TripService.name);
 
   // dành cho doanh nghiệp
@@ -33,7 +34,7 @@ export class TripController {
     @Body() dto: CreateTripByBusinessDto,
     @Request() req,
   ) {
-    await this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.createTripByBusiness(dto, req?.user?.sub);
   }
 
@@ -43,7 +44,7 @@ export class TripController {
     @Body() dto: UpdateTripByBusinessDto,
     @Request() req,
   ) {
-    this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.updateTripByBusiness(dto, tripId, req?.user?.sub);
   }
 
@@ -53,7 +54,7 @@ export class TripController {
     @Body() dto: assignDriveForTripDto,
     @Request() req,
   ) {
-    this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.assignDriveForTrip(tripId, dto, req?.user?.sub);
   }
 
@@ -63,7 +64,7 @@ export class TripController {
     @Body() dto: AssignVehicleForTripDto,
     @Request() req,
   ) {
-    this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.assignVehicleForTrip(tripId, dto, req?.user?.sub);
   }
 
@@ -72,7 +73,7 @@ export class TripController {
     @Param('tripId', ParseIntPipe) tripId: number,
     @Request() req,
   ) {
-    this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.activeTrip(tripId, req?.user?.sub);
   }
 
@@ -81,21 +82,21 @@ export class TripController {
     @Param('tripId', ParseIntPipe) tripId: number,
     @Request() req,
   ) {
-    this.validateBusiness(req?.user);
+    this.helpService.validateBusiness(req?.user);
     return this.tripService.deactiveTrip(tripId, req?.user?.sub);
+  }
+
+  @Post(':tripId/status')
+  async updateStatus(
+    @Param('tripId', ParseIntPipe) tripId: number,
+    @Request() req,
+  ) {
+    this.helpService.validateNotUser(req?.user);
+    return this.tripService.updateStatus(tripId, req?.user?.sub);
   }
 
   @Get(':id')
   async detail(@Param('id', ParseIntPipe) id: number, @Request() req) {
     return this.tripService.getDetailTrip(id, req?.user?.sub);
-  }
-
-  private async validateBusiness(user) {
-    const roles = getUserRoles(user);
-
-    this.logger.log({ roles });
-    if (!roles?.isBusinessOwner) {
-      throw new ForbiddenException('Bạn không có quyền ');
-    }
   }
 }

@@ -27,22 +27,13 @@ export class VehicleController {
     @Body() dto: CreateVehicleDto,
     @Request() req,
   ) {
-    this.validateBusiness(req.user);
+    this.helperService.validateBusiness(req.user);
     return this.vehicleService.registerVehicle(dto, req?.user?.sub);
   }
   @Post('create')
   async createVehicleForAdmin(@Body() dto: CreateVehicleDto, @Request() req) {
     this.helperService.validateAdmin(req.user);
     return this.vehicleService.create(dto, req?.user?.sub);
-  }
-
-  private validateBusiness(user: any) {
-    const roles = getUserRoles(user);
-    if (!roles?.isBusinessOwner) {
-      throw new UnauthorizedException(
-        'Tài khoản không có quyền thực hiện chức năng',
-      );
-    }
   }
 
   @Post(':id')

@@ -17,8 +17,10 @@ import {
   FrequencyType,
   RouteType,
   StatusTrip,
+  TicketStatus,
 } from 'src/common/enums/trip.enum';
 import { AssignVehicleDto } from 'src/businesses/business.dto';
+import { UserRule } from 'src/common/enums/user-rule.enum';
 
 @Injectable()
 export class TripService {
@@ -157,11 +159,54 @@ export class TripService {
           }),
         ),
       );
+
       return {
         status: HttpStatus.CREATED,
         message: 'Thêm chuyến đi thành công',
       };
     }
+  }
+
+  async updateStatus(tripId: number, userId: number) {
+    const user = await this.prisma.users.findFirst({
+      where: {
+        id: userId,
+      },
+    });
+    const trip = await this.prisma.trips.findFirst({
+      where: {
+        id: tripId,
+        isActive: true,
+        status: {
+          notIn: [StatusTrip?.CLOSED, StatusTrip?.SUCCESS],
+        },
+      },
+    });
+
+    if (!user || !trip) {
+      throw new BadRequestException('Không tồn tại tài khoản hoặc chuyến đi');
+    }
+
+    if (
+      user?.rule === UserRule?.ADMIN ||
+      ([UserRule?.BUSINESS_OWER, UserRule?.DRIVE]?.includes(user?.rule) &&
+        user?.businessId === trip?.businessId)
+    ) {
+      await this.updateStatusTrip(tripId, StatusTrip?.SUCCESS);
+      return {
+        status: HttpStatus.OK,
+        message: 'Cập nhật trạng thái chuyến đi thành công',
+      };
+    }
+  }
+
+  async updateStatusTrip(tripId: number, status: number) {
+    await this.prisma.trips.update({
+      where: { id: tripId },
+      data: {
+        status,
+      },
+    });
   }
 
   async updateTripByBusiness(
@@ -318,7 +363,6 @@ export class TripService {
   }
 
   async getDetailTrip(id: number, userId: number) {
-    console.log({ id, userId });
     const detailTrip = await this.prisma.trips.findUnique({
       where: { id: Number(id) },
       select: {
@@ -366,6 +410,19 @@ export class TripService {
             name: true,
             isActive: true,
             rule: true,
+          },
+        },
+        tripPassengers: {
+          where: { status: TicketStatus?.SUCCESS },
+          select: {
+            seatNumber: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+              },
+            },
           },
         },
         business: {

@@ -1,4 +1,4 @@
-import { IsDateString, IsInt, IsOptional } from 'class-validator';
+import { IsDateString, IsInt, IsOptional, IsString } from 'class-validator';
 
 export class BookTicketDto {
   @IsInt()
@@ -7,15 +7,20 @@ export class BookTicketDto {
   @IsOptional()
   userId?: number;
   @IsInt()
-  seatNumber: number;
+  seatNumber: number = 1;
   @IsInt()
   totalPrice: number;
+  @IsString()
+  @IsOptional()
+  comment: string;
   @IsInt()
   status: number;
   @IsInt()
-  paymentStatus: number;
+  @IsOptional()
+  paymentStatus?: number;
   @IsInt()
   paymentMethod: number;
   @IsDateString()
+  @IsOptional()
   paidAt: string;
 }
